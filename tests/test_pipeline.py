@@ -231,3 +231,11 @@ def test_bad_request_is_not_retried(monkeypatch):
     with pytest.raises(LLMBadRequest):
         LLMClient("openai", "k", "m", retries=2).complete("s", "u")
     assert len(calls) == 1
+
+
+def test_blank_citation_counted_separately_from_invented(data):
+    c = compare(data, "200001")
+    blank = next(e for e in c.evidence.values() if e.quality == "blank")
+    a = validate({"items": [{"component": blank.component, "status": "x", "evidence": [blank.id, "E9999"]}]}, c)
+    assert f"{blank.component}:{blank.id}" in a.validation["blank_citations_removed"]
+    assert f"{blank.component}:E9999" in a.validation["removed_citations"]

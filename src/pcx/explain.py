@@ -150,7 +150,7 @@ def validate(raw: dict, c: Comparison) -> Answer:
     allowed_for = {comp: {e for d in i.drivers for e in d.evidence} for comp, i in changed.items()}
     usable = {eid for eid, e in c.evidence.items() if e.quality not in ("blank", "suspicious")}
     quotes = [e.quote.lower() for e in c.evidence.values() if e.quote]
-    report = {"citations": 0, "removed_citations": [], "status_corrected": [], "missing_items_filled": [],
+    report = {"citations": 0, "removed_citations": [], "blank_citations_removed": [], "status_corrected": [], "missing_items_filled": [],
               "unknown_items_removed": [], "possible_invented_quotes": []}
     fb = {it["component"]: it for it in fallback_answer(c).items}
     items, seen = [], set()
@@ -165,6 +165,10 @@ def validate(raw: dict, c: Comparison) -> Answer:
             report["citations"] += 1
             if eid in allowed_for[comp] and eid in usable:
                 good.append(eid)
+            elif eid in allowed_for[comp] and c.evidence[eid].quality == "blank":
+                # citing a blank row to show "nothing was written" is not a made-up reason, but a blank
+                # row is never a reason, so it is still removed - counted separately
+                report["blank_citations_removed"].append(f"{comp}:{eid}")
             else:
                 report["removed_citations"].append(f"{comp}:{eid}")
         status = changed[comp].status
@@ -185,8 +189,10 @@ def validate(raw: dict, c: Comparison) -> Answer:
     for t in raw.get("themes", []) or []:
         comps = [x for x in t.get("components", []) if x in changed]
         ev = [e for e in t.get("evidence", []) or [] if e in usable and any(e in allowed_for[x] for x in changed)]
-        bad = [e for e in t.get("evidence", []) or [] if e not in ev]
-        report["removed_citations"] += [f"theme:{e}" for e in bad]
+        for e in t.get("evidence", []) or []:
+            if e not in ev:
+                blank = e in c.evidence and c.evidence[e].quality == "blank"
+                report["blank_citations_removed" if blank else "removed_citations"].append(f"theme:{e}")
         if comps:
             themes.append({"theme": str(t.get("theme", ""))[:80], "direction": t.get("direction", "mixed"),
                            "components": comps, "evidence": ev})

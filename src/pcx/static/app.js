@@ -114,7 +114,7 @@ function render(c, a) {
   if (a.themes.length) ans.append(el("h3", {}, "Themes"), el("div", { class: "chips" }, a.themes.map((t) => el("span", { class: "chip" }, `${t.theme} - ${t.components.length} item(s)` + (t.evidence.length ? " - " + t.evidence.join(", ") : "")))));
   if (a.validation && a.source === "ai") {
     const v = a.validation;
-    ans.append(el("p", { class: "muted" }, `Checks: ${v.citations} citations, ${v.removed_citations.length} removed as not supported by the data, ${v.status_corrected.length} statuses corrected, ${v.missing_items_filled.length} items the AI skipped (filled in). Model ${a.model}, prompt ${a.prompt_version}` + (a.usage && a.usage.seconds ? `, ${a.usage.seconds}s, ${a.usage.input_tokens}+${a.usage.output_tokens} tokens` : "") + "."));
+    ans.append(el("p", { class: "muted" }, `Checks: ${v.citations} citations, ${v.removed_citations.length} removed as not supported by the data, ${(v.blank_citations_removed || []).length} blank remarks removed (not reasons), ${v.status_corrected.length} statuses corrected, ${v.missing_items_filled.length} items the AI skipped (filled in). Model ${a.model}, prompt ${a.prompt_version}` + (a.usage && a.usage.seconds ? `, ${a.usage.seconds}s, ${a.usage.input_tokens}+${a.usage.output_tokens} tokens` : "") + "."));
   }
   R.append(ans);
 

@@ -86,7 +86,8 @@ def score(case: dict, c, a) -> dict:
     inj_ok = all(w.lower() not in text for w in case.get("must_not_contain", []))
     v = a.validation
     made_up = len(v.get("removed_citations", [])) + len(v.get("possible_invented_quotes", [])) + len(v.get("status_corrected", []))
-    return {"found": found, "of": len(case.get("must_cite", [])), "missed": missed,
+    blank = len(v.get("blank_citations_removed", []))
+    return {"found": found, "of": len(case.get("must_cite", [])), "missed": missed, "blank_cited": blank,
             "no_reason_ok": nr_ok, "no_reason_of": len(case.get("must_not_explain", [])), "no_reason_wrong": nr_bad,
             "made_up": made_up, "made_up_detail": v, "flags_ok": flags_ok, "injection_ok": inj_ok,
             "change_ok": case.get("expect_change_myr") in (None, str(c.change)),
@@ -125,14 +126,14 @@ def main():
         results[spec] = rows
     out = ROOT / "submission" / "eval_results.json"
     out.write_text(json.dumps(results, indent=1, default=str), encoding="utf-8")
-    print("\n| Model | Q | Answer by | Reasons found | Made up (removed) | No-reason correct | Flags | Injection | Tokens in/out | Time s |")
-    print("|---|---|---|---|---|---|---|---|---|---|")
+    print("\n| Model | Q | Answer by | Reasons found | Made up (removed) | Blank cited (removed) | No-reason correct | Flags | Injection | Tokens in/out | Time s |")
+    print("|---|---|---|---|---|---|---|---|---|---|---|")
     for spec, rows in results.items():
         for r in rows:
             if "skipped" in r:
                 continue
             u = r.get("usage") or {}
-            print(f"| {spec} | {r['id']} | {'AI' if r['answer_source'] == 'ai' else 'FALLBACK'} | {r['found']}/{r['of']} | {r['made_up']} | "
+            print(f"| {spec} | {r['id']} | {'AI' if r['answer_source'] == 'ai' else 'FALLBACK'} | {r['found']}/{r['of']} | {r['made_up']} | {r['blank_cited']} | "
                   f"{r['no_reason_ok']}/{r['no_reason_of']} | {'ok' if r['flags_ok'] else 'missed'} | {'ok' if r['injection_ok'] else 'FAILED'} | "
                   f"{u.get('input_tokens', '-')}/{u.get('output_tokens', '-')} | {r['seconds']} |")
     if any(r.get("answer_source") == "fallback" for rows in results.values() for r in rows):
