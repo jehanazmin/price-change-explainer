@@ -1,12 +1,6 @@
-
-
-https://github.com/user-attachments/assets/957b291c-7a06-4e4b-97e3-4680108829d1
-
 # Price Change Explainer
 
 Tells procurement at Randicor Epic Sdn Bhd **why a finished product's cost changed** since last year: which items went up or down, how much each contributes, and what each supplier said, with every reason traced to its file, sheet and row.
-
-- Author: Jehan Azmin
 
 ## Which scenario fits you?
 This is **Scenario 1**: the company does not change how it works. Suppliers keep emailing prices and the item manager keeps the Excel price lists, and this tool finds the reasons behind a price change.
@@ -49,6 +43,7 @@ Distributors and customers ask "why did product X get more expensive?". Today pr
   - *Folder not accepted:* the exports folder must contain the 5 SAP files; the company folder must contain `price_lists` and `Old Product Bom`.
 
 ## Demo video
+
 https://github.com/user-attachments/assets/24fa560b-a9d1-4e72-ad8d-2945674b0ca1
 
 ## Architecture
@@ -128,3 +123,6 @@ Built with help from Claude (Anthropic) as a coding and mentoring assistant: dat
 
 ## License
 MIT. See [LICENSE](LICENSE).
+
+- Author: Jehan Azmin
+  
