@@ -1,3 +1,7 @@
+
+
+https://github.com/user-attachments/assets/957b291c-7a06-4e4b-97e3-4680108829d1
+
 # Price Change Explainer
 
 Tells procurement at Randicor Epic Sdn Bhd **why a finished product's cost changed** since last year: which items went up or down, how much each contributes, and what each supplier said, with every reason traced to its file, sheet and row.
@@ -45,7 +49,7 @@ Distributors and customers ask "why did product X get more expensive?". Today pr
   - *Folder not accepted:* the exports folder must contain the 5 SAP files; the company folder must contain `price_lists` and `Old Product Bom`.
 
 ## Demo video
-<paste the https://github.com/user-attachments/... link here on its own line>
+https://github.com/user-attachments/assets/24fa560b-a9d1-4e72-ad8d-2945674b0ca1
 
 ## Architecture
 ![Architecture](docs/architecture.png)
