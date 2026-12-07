@@ -249,3 +249,9 @@ def test_price_typed_as_text_and_per_words():
     assert parse_decimal("pc") == Decimal(1)
     assert parse_decimal("TBC") is None
     assert text_currency("RM 3.10") == "MYR"
+
+
+def test_automatic_fixes_are_not_reported_as_problems(data):
+    # formatting the program fixed itself goes to data.cleaned, real problems stay in data.problems
+    assert not any("typed as" in p for p in data.problems)
+    assert all("typed as" in c for c in data.cleaned)

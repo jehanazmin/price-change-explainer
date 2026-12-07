@@ -70,7 +70,13 @@ async function start() {
     const p = await api("/api/products");
     $("product").replaceChildren(...p.products.map((x) => el("option", { value: x.id }, `${x.id} - ${x.name}` + (x.has_old_bom ? "" : " (no old BOM)"))));
     $("dataMsg").replaceChildren(`SAP costing date: ${p.costing_date || "?"}. ${p.products.length} products loaded. `,
-      p.problems.length ? el("details", {}, el("summary", {}, `${p.problems.length} data problems found while reading the files`), el("ul", {}, p.problems.map((x) => el("li", {}, x)))) : "No data problems found while reading the files.");
+      p.problems.length
+        ? el("details", { class: "flag" }, el("summary", {}, `${p.problems.length} data problem(s) need checking`), el("ul", {}, p.problems.map((x) => el("li", {}, x))))
+        : el("span", { class: "ok" }, "No data problems need checking. "),
+      p.cleaned && p.cleaned.total
+        ? el("details", {}, el("summary", { class: "muted" }, `${p.cleaned.total} cells cleaned automatically: ` + Object.entries(p.cleaned.by_kind).map(([k, n]) => `${n} ${k}`).join(", ")),
+            el("p", { class: "muted" }, "The source files are not changed. Each fix is listed for traceability:"), el("ul", { class: "muted" }, p.cleaned.rows.map((x) => el("li", {}, x))))
+        : "");
   } catch (e) { $("dataMsg").textContent = e.message; $("dataMsg").className = "bad"; }
 }
 

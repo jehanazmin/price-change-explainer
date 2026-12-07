@@ -107,7 +107,8 @@ class PriceEntry:
     source_file: str
     sheet: str
     row: int
-    issues: list[str] = field(default_factory=list)
+    issues: list[str] = field(default_factory=list)     # real problems: a person should check them
+    cleaned: list[str] = field(default_factory=list)    # formatting fixed automatically (kept for traceability)
     vendor: str | None = None      # SAP vendor number after matching
     vendor_name: str | None = None
 
@@ -154,7 +155,7 @@ def read_price_list(path: Path) -> tuple[list[PriceEntry], list[str]]:
                 continue  # '--- 2025 ---' separator
             if isinstance(vals.get("supplier"), str) and vals["supplier"].strip().startswith("---"):
                 continue
-            issues = []
+            issues, cleaned = [], []
             supplier, f1 = clean_text(vals.get("supplier"))
             if supplier is None:
                 supplier = last_supplier            # layout C: filled down from merged block
@@ -170,9 +171,9 @@ def read_price_list(path: Path) -> tuple[list[PriceEntry], list[str]]:
             fills = {c.fill.fgColor.rgb for c in row if c.fill is not None and c.fill.fill_type}
             price = parse_decimal(vals.get("price"))
             if isinstance(vals.get("price"), str) and price is not None:
-                issues.append(f"price typed as text '{vals['price']}' - read as {price}")
+                cleaned.append(f"price typed as text '{vals['price']}' - read as {price}")
             if isinstance(vals.get("per"), str) and str(vals["per"]).strip().lower() in PER_WORDS:
-                issues.append(f"price unit typed as '{vals['per']}' - read as per 1")
+                cleaned.append(f"price unit typed as '{vals['per']}' - read as per 1")
             pending = bool(fills & PENDING_FILL) or price is None
             if pending and price is not None:
                 issues.append("marked yellow (no reply yet) but a price is filled in")
@@ -186,7 +187,7 @@ def read_price_list(path: Path) -> tuple[list[PriceEntry], list[str]]:
                 currency=cur.upper() if cur else None, price=None if pending else price,
                 per=parse_decimal(vals.get("per")), remark=remark,
                 received=str(parse_date(received) or received) if received else None,
-                pending=pending, source_file=path.name, sheet=ws.title, row=row[0].row, issues=issues,
+                pending=pending, source_file=path.name, sheet=ws.title, row=row[0].row, issues=issues, cleaned=cleaned,
             ))
     if not entries:
         problems.append(f"{path.name}: no price table found (header row not recognised)")

@@ -96,7 +96,17 @@ def products():
     d, _ = _data()
     return {"products": [{"id": p, "name": n, "has_old_bom": p in d.old_boms} for p, n in d.products()],
             "costing_date": d.costing_date.isoformat() if d.costing_date else None,
-            "problems": d.problems[:200]}
+            "problems": d.problems[:200], "cleaned": _cleaned_summary(d.cleaned)}
+
+
+def _cleaned_summary(cleaned: list[str]) -> dict:
+    """Group the automatic fixes by kind for one quiet line on the page; details stay available."""
+    kinds = {"price typed as text": "prices typed as text (e.g. 'MYR 8.14')", "price unit typed as": "price units written as 'pc' (read as per 1)"}
+    counts: dict[str, int] = {}
+    for c in cleaned:
+        label = next((v for k, v in kinds.items() if k in c), "other formatting")
+        counts[label] = counts.get(label, 0) + 1
+    return {"total": len(cleaned), "by_kind": counts, "rows": cleaned[:300]}
 
 
 class ExplainIn(BaseModel):

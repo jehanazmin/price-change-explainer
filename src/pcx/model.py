@@ -74,8 +74,9 @@ class Data:
     fx: list[sap.FxRate]
     prices: dict[str, list[PriceEntry]]        # material -> entries
     old_boms: dict[str, OldBom]
-    problems: list[str]
+    problems: list[str]                       # need a person to check them
     costing_date: date | None = None
+    cleaned: list[str] = field(default_factory=list)   # formatting fixed automatically (traceability)
 
     # ---------------------------------------------------------------- lookups
     def products(self) -> list[tuple[str, str]]:
@@ -179,6 +180,7 @@ def load(export_dir: Path, company_dir: Path) -> Data:
                 e.issues.append(f"item {e.material} is not known in SAP (kept, flagged)")
             data.prices.setdefault(e.material, []).append(e)
             problems.extend(f"{e.source}: {i}" for i in e.issues)
+            data.cleaned.extend(f"{e.source}: {c}" for c in e.cleaned)
     if not data.prices:
         problems.append("no price lists found in company_files/price_lists")
 
