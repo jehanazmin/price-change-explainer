@@ -239,3 +239,13 @@ def test_blank_citation_counted_separately_from_invented(data):
     a = validate({"items": [{"component": blank.component, "status": "x", "evidence": [blank.id, "E9999"]}]}, c)
     assert f"{blank.component}:{blank.id}" in a.validation["blank_citations_removed"]
     assert f"{blank.component}:E9999" in a.validation["removed_citations"]
+
+
+def test_price_typed_as_text_and_per_words():
+    from pcx.pricelist_reader import parse_decimal, text_currency
+    assert parse_decimal("MYR 8.14") == Decimal("8.14")
+    assert parse_decimal("EUR 0.5077") == Decimal("0.5077")
+    assert parse_decimal("1,234.5") == Decimal("1234.5")
+    assert parse_decimal("pc") == Decimal(1)
+    assert parse_decimal("TBC") is None
+    assert text_currency("RM 3.10") == "MYR"

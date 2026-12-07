@@ -62,15 +62,35 @@ def parse_date(value) -> date | None:
     return None
 
 
+CURRENCY_TEXT = re.compile(r"^\s*(?:(MYR|RM|USD|EUR|CNY|RMB)\s*)?([-+]?[\d,]*\.?\d+)\s*(MYR|USD|EUR|CNY|RMB)?\s*$", re.I)
+PER_WORDS = {"pc": Decimal(1), "pcs": Decimal(1), "ea": Decimal(1), "each": Decimal(1), "unit": Decimal(1)}
+
+
 def parse_decimal(value) -> Decimal | None:
+    """Numbers, also when typed as text with a currency ('MYR 8.14', 'EUR 0.5077') or thousands commas."""
     if value is None or value == "":
         return None
     if isinstance(value, (int, float)):
         return Decimal(str(value))
+    s = str(value).strip()
+    if s.lower() in PER_WORDS:
+        return PER_WORDS[s.lower()]
+    m = CURRENCY_TEXT.match(s)
+    if not m:
+        return None
     try:
-        return Decimal(str(value).replace(",", "").strip())
+        return Decimal(m.group(2).replace(",", ""))
     except InvalidOperation:
         return None
+
+
+def text_currency(value) -> str | None:
+    """'MYR 8.14' -> 'MYR' (RM -> MYR, RMB -> CNY); None for plain numbers."""
+    if not isinstance(value, str):
+        return None
+    m = CURRENCY_TEXT.match(value)
+    cur = (m.group(1) or m.group(3)) if m else None
+    return {"RM": "MYR", "RMB": "CNY"}.get(cur.upper(), cur.upper()) if cur else None
 
 
 @dataclass
@@ -149,11 +169,18 @@ def read_price_list(path: Path) -> tuple[list[PriceEntry], list[str]]:
                 issues.append("cell text looks like a spreadsheet formula; shown as plain text only")
             fills = {c.fill.fgColor.rgb for c in row if c.fill is not None and c.fill.fill_type}
             price = parse_decimal(vals.get("price"))
+            if isinstance(vals.get("price"), str) and price is not None:
+                issues.append(f"price typed as text '{vals['price']}' - read as {price}")
+            if isinstance(vals.get("per"), str) and str(vals["per"]).strip().lower() in PER_WORDS:
+                issues.append(f"price unit typed as '{vals['per']}' - read as per 1")
             pending = bool(fills & PENDING_FILL) or price is None
             if pending and price is not None:
                 issues.append("marked yellow (no reply yet) but a price is filled in")
             received, _ = clean_text(vals.get("received"))
             cur, _ = clean_text(vals.get("currency"))
+            tcur = text_currency(vals.get("price"))
+            if tcur and cur and tcur != cur.upper():
+                issues.append(f"currency column says {cur} but the price says {tcur}")
             entries.append(PriceEntry(
                 material=material, supplier_raw=supplier or "", effective=eff,
                 currency=cur.upper() if cur else None, price=None if pending else price,
