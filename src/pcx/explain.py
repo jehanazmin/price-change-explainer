@@ -208,7 +208,7 @@ def explain(c: Comparison, client: LLMClient, log_dir: Path | None = None, setti
     started = time.monotonic()
     answer, raw_text, usage, error = None, None, {}, None
     try:
-        res = client.complete(system, user)
+        res = client.complete(system, user, max_tokens=8000)
         raw_text = res.text
         usage = {"input_tokens": res.input_tokens, "output_tokens": res.output_tokens,
                  "seconds": round(res.seconds, 2), "model": res.model, "provider": res.provider}

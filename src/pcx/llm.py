@@ -23,6 +23,10 @@ class LLMAuthError(LLMError):
     pass
 
 
+class LLMBadRequest(LLMError):
+    """HTTP 400: the request itself is wrong - retrying the same request never helps."""
+
+
 @dataclass
 class LLMResult:
     text: str
@@ -62,7 +66,7 @@ class LLMClient:
                 if self.provider == "anthropic":
                     return self._anthropic(system, user, max_tokens, start)
                 return self._openai(system, user, max_tokens, start)
-            except LLMAuthError:
+            except (LLMAuthError, LLMBadRequest):
                 raise
             except (httpx.TimeoutException, httpx.TransportError, LLMError) as exc:
                 last = exc
@@ -78,17 +82,40 @@ class LLMClient:
         if r.status_code == 429 or r.status_code >= 500:
             raise LLMError(f"AI service returned HTTP {r.status_code}")
         if r.status_code >= 400:
-            raise LLMError(f"AI service returned HTTP {r.status_code}: {_safe(r.text[:300])}")
+            raise LLMBadRequest(f"AI service returned HTTP {r.status_code}: {_safe(r.text[:300])}")
         return r.json()
 
     def _openai(self, system, user, max_tokens, start) -> LLMResult:
+        """OpenAI-compatible chat completions. Newer OpenAI models want 'max_completion_tokens' and
+        may refuse 'temperature'; older/compatible APIs want 'max_tokens'. Adapt once, then remember."""
         base = (self.base_url or "https://api.openai.com/v1").rstrip("/")
-        body = {"model": self.model, "max_tokens": max_tokens, "temperature": 0,
-                "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
-        data = self._post(f"{base}/chat/completions", {"Authorization": f"Bearer {self.api_key}"}, body)
+        token_param = getattr(self, "_token_param", "max_completion_tokens")
+        use_temperature = getattr(self, "_use_temperature", True)
+        for _ in range(3):
+            body = {"model": self.model, token_param: max_tokens,
+                    "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
+            if use_temperature:
+                body["temperature"] = 0
+            try:
+                data = self._post(f"{base}/chat/completions", {"Authorization": f"Bearer {self.api_key}"}, body)
+                break
+            except LLMBadRequest as exc:
+                msg = str(exc)
+                if "temperature" in msg and use_temperature:
+                    use_temperature = False
+                elif "max_tokens" in msg or "max_completion_tokens" in msg:
+                    token_param = "max_tokens" if token_param == "max_completion_tokens" else "max_completion_tokens"
+                else:
+                    raise
+        else:
+            raise LLMBadRequest("AI service rejected the request parameters")
+        self._token_param, self._use_temperature = token_param, use_temperature
         usage = data.get("usage") or {}
-        return LLMResult(data["choices"][0]["message"]["content"] or "", usage.get("prompt_tokens", 0),
-                         usage.get("completion_tokens", 0), time.monotonic() - start, self.model, "openai")
+        text = data["choices"][0]["message"].get("content") or ""
+        if not text.strip():
+            raise LLMError("AI service returned an empty answer (raise the token limit for reasoning models)")
+        return LLMResult(text, usage.get("prompt_tokens", 0), usage.get("completion_tokens", 0),
+                         time.monotonic() - start, self.model, "openai")
 
     def _anthropic(self, system, user, max_tokens, start) -> LLMResult:
         base = (self.base_url or "https://api.anthropic.com").rstrip("/")
@@ -104,7 +131,7 @@ class LLMClient:
         """One tiny request, used by the first-run pop-up's Test key button."""
         try:
             self.retries = 0
-            self.complete("Reply with the word OK.", "ping", max_tokens=5)
+            self.complete("Reply with the word OK.", "ping", max_tokens=200)
             return True, "Key works."
         except LLMAuthError as exc:
             return False, str(exc)

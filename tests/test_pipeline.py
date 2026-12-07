@@ -192,3 +192,42 @@ def test_formula_text_is_flagged_not_run():
     assert clean_text("=HYPERLINK(\"http://evil\")")[1] is True
     assert clean_text("-")[1] is False
     assert clean_text("+6.3%")[1] is False
+
+
+# ---------------- LLM client adapts to the API's parameter rules
+def _fake_post(rejections):
+    sent = []
+
+    def post(self, url, headers, body):
+        from pcx.llm import LLMBadRequest
+        sent.append(dict(body))
+        for bad in rejections:
+            if bad in body:
+                raise LLMBadRequest(f"HTTP 400: Unsupported parameter: '{bad}' is not supported with this model.")
+        return {"choices": [{"message": {"content": "{}"}}], "usage": {"prompt_tokens": 10, "completion_tokens": 2}}
+    return post, sent
+
+
+def test_openai_client_switches_token_parameter_and_temperature(monkeypatch):
+    post, sent = _fake_post(["max_tokens", "temperature"])        # new OpenAI models
+    monkeypatch.setattr(LLMClient, "_post", post)
+    r = LLMClient("openai", "k", "m").complete("s", "u")
+    assert r.input_tokens == 10 and "max_completion_tokens" in sent[-1] and "temperature" not in sent[-1]
+
+    post, sent = _fake_post(["max_completion_tokens"])             # older / compatible APIs
+    monkeypatch.setattr(LLMClient, "_post", post)
+    LLMClient("openai", "k", "m").complete("s", "u")
+    assert "max_tokens" in sent[-1]
+
+
+def test_bad_request_is_not_retried(monkeypatch):
+    from pcx.llm import LLMBadRequest
+    calls = []
+
+    def post(self, url, headers, body):
+        calls.append(1)
+        raise LLMBadRequest("HTTP 400: model not found")
+    monkeypatch.setattr(LLMClient, "_post", post)
+    with pytest.raises(LLMBadRequest):
+        LLMClient("openai", "k", "m", retries=2).complete("s", "u")
+    assert len(calls) == 1

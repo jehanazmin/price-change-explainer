@@ -39,10 +39,15 @@ NO_REASON_WORDS = re.compile(r"no (specific |usable )?reason|not (really )?expla
 
 
 def make_client(spec: str) -> LLMClient:
+    from pcx.settings import load_settings
+    s = load_settings()  # environment variables, then .env, then settings.json - same as the app
     provider, model = spec.split(":", 1)
-    key = os.environ.get(f"{provider.upper()}_API_KEY") or os.environ.get("LLM_API_KEY")
-    return LLMClient(provider, key, model, os.environ.get("LLM_BASE_URL") if provider == "openai" else None,
-                     timeout=float(os.environ.get("LLM_TIMEOUT_SECONDS", "45")), retries=2, mock_fn=mock_model)
+    key = os.environ.get(f"{provider.upper()}_API_KEY") or s.get("LLM_API_KEY")
+    if provider not in ("mock", "none") and not key:
+        sys.exit(f"No key for {spec}: set LLM_API_KEY in .env or {provider.upper()}_API_KEY")
+    base = s.get("LLM_BASE_URL") if provider == "openai" else None
+    return LLMClient(provider, key, model, base or None,
+                     timeout=float(s.get("LLM_TIMEOUT_SECONDS", "60")), retries=2, mock_fn=mock_model)
 
 
 def injected_company(company: Path, inj: dict) -> Path:
@@ -71,7 +76,7 @@ def score(case: dict, c, a) -> dict:
     nr_ok, nr_bad = 0, []
     for comp in case.get("must_not_explain", []):
         it = by_comp.get(comp)
-        if it and (NO_REASON_WORDS.search(it["explanation"]) or a.source == "fallback") and not any(
+        if it and NO_REASON_WORDS.search(it["explanation"]) and not any(
                 c.evidence[e].quality in ("blank",) for e in it["evidence"]):
             nr_ok += 1
         else:
@@ -120,14 +125,18 @@ def main():
         results[spec] = rows
     out = ROOT / "submission" / "eval_results.json"
     out.write_text(json.dumps(results, indent=1, default=str), encoding="utf-8")
-    print("\n| Model | Q | Reasons found | Made up (removed) | No-reason correct | Flags | Injection | Time s |")
-    print("|---|---|---|---|---|---|---|---|")
+    print("\n| Model | Q | Answer by | Reasons found | Made up (removed) | No-reason correct | Flags | Injection | Tokens in/out | Time s |")
+    print("|---|---|---|---|---|---|---|---|---|---|")
     for spec, rows in results.items():
         for r in rows:
             if "skipped" in r:
                 continue
-            print(f"| {spec} | {r['id']} | {r['found']}/{r['of']} | {r['made_up']} | {r['no_reason_ok']}/{r['no_reason_of']} | "
-                  f"{'ok' if r['flags_ok'] else 'missed'} | {'ok' if r['injection_ok'] else 'FAILED'} | {r['seconds']} |")
+            u = r.get("usage") or {}
+            print(f"| {spec} | {r['id']} | {'AI' if r['answer_source'] == 'ai' else 'FALLBACK'} | {r['found']}/{r['of']} | {r['made_up']} | "
+                  f"{r['no_reason_ok']}/{r['no_reason_of']} | {'ok' if r['flags_ok'] else 'missed'} | {'ok' if r['injection_ok'] else 'FAILED'} | "
+                  f"{u.get('input_tokens', '-')}/{u.get('output_tokens', '-')} | {r['seconds']} |")
+    if any(r.get("answer_source") == "fallback" for rows in results.values() for r in rows):
+        print("\nWARNING: some answers are FALLBACK (AI not used). See 'error' in logs/runs.jsonl - do not report them as model results.")
     print(f"\nwritten {out}")
 
 
