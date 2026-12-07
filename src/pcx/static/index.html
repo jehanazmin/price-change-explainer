@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="page-token" content="__TOKEN__">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Price Change Explainer - Randicor Epic</title>
+<style>
+  :root { --ink:#1d2433; --muted:#5a6478; --line:#d9dee7; --bg:#f6f7f9; --card:#fff; --up:#b3261e; --down:#1b6e3a; --accent:#1f4e9c; --warn:#8a5a00; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 system-ui, "Segoe UI", Arial, sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:#16243f; color:#fff; padding:14px 24px; display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+  header h1 { font-size:18px; margin:0; font-weight:600; }
+  header .sub { color:#c9d3e6; font-size:13px; }
+  header button { margin-left:auto; }
+  main { max-width:1200px; margin:0 auto; padding:20px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:18px; margin-bottom:16px; }
+  h2 { font-size:16px; margin:0 0 12px; }
+  h3 { font-size:14px; margin:14px 0 6px; }
+  label { font-weight:600; font-size:13px; display:block; margin-bottom:4px; }
+  input, select { font:inherit; padding:7px 9px; border:1px solid #9aa4b5; border-radius:6px; min-width:0; }
+  button { font:inherit; padding:7px 14px; border-radius:6px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
+  button.secondary { background:#fff; color:var(--accent); }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  :focus-visible { outline:3px solid #f2a900; outline-offset:2px; }
+  .row { display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end; }
+  .grow { flex:1 1 260px; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; }
+  .kpi { border:1px solid var(--line); border-radius:8px; padding:10px 12px; }
+  .kpi .v { font-size:20px; font-weight:650; }
+  .kpi .l { font-size:12px; color:var(--muted); }
+  .up { color:var(--up); } .down { color:var(--down); }
+  table { width:100%; border-collapse:collapse; font-size:13.5px; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { background:#eef1f6; font-weight:600; }
+  td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .badge { display:inline-block; font-size:11.5px; padding:1px 7px; border-radius:10px; border:1px solid; white-space:nowrap; }
+  .b-explained { color:#1b6e3a; border-color:#1b6e3a; } .b-partly { color:var(--warn); border-color:var(--warn); }
+  .b-vague_only, .b-no_reason { color:var(--up); border-color:var(--up); } .b-fx_only { color:var(--accent); border-color:var(--accent); }
+  .q { background:#f3f5f9; border-left:3px solid #9aa4b5; padding:4px 8px; margin:4px 0; font-size:13px; }
+  .q .src { color:var(--muted); font-size:12px; display:block; }
+  .qual { font-size:11px; color:var(--warn); }
+  .muted { color:var(--muted); font-size:13px; }
+  .flag { color:var(--warn); }
+  .notice { padding:10px 12px; border-radius:6px; background:#fff5e0; border:1px solid #f0c36d; margin-bottom:12px; }
+  .ok { color:var(--down); font-weight:600; } .bad { color:var(--up); font-weight:600; }
+  details > summary { cursor:pointer; color:var(--accent); }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; }
+  .chip { border:1px solid var(--line); border-radius:14px; padding:4px 10px; background:#f9fafc; font-size:13px; }
+  .hidden { display:none !important; }
+  .spinner { display:inline-block; width:14px; height:14px; border:2px solid #c9d3e6; border-top-color:var(--accent); border-radius:50%; animation:spin 1s linear infinite; vertical-align:middle; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  @media (max-width:700px) { main { padding:10px; } .hide-sm { display:none; } }
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Price Change Explainer</h1><div class="sub">Why did this product's cost change? &middot; Randicor Epic Sdn Bhd &middot; reads SAP export files only</div></div>
+  <button class="secondary" id="btnSettings" type="button">Settings</button>
+</header>
+<main>
+  <!-- First-run / settings -->
+  <section class="card hidden" id="setup" aria-labelledby="setupTitle">
+    <h2 id="setupTitle">Set up (first run)</h2>
+    <p class="muted">Your key is stored only on this computer (in your user data folder) and is never shown again in full.</p>
+    <div class="row">
+      <div><label for="provider">AI service</label>
+        <select id="provider"><option value="openai">OpenAI-compatible</option><option value="anthropic">Anthropic</option><option value="mock">No AI (rule-based only)</option></select></div>
+      <div class="grow"><label for="apiKey">AI service key <span id="keyHint" class="muted"></span></label>
+        <input id="apiKey" type="password" autocomplete="off" style="width:100%" aria-describedby="keyHelp">
+        <div id="keyHelp" class="muted">Get a key from your AI provider's website (for example platform.openai.com or console.anthropic.com).</div></div>
+      <button type="button" id="btnTest">Test key</button>
+    </div>
+    <p id="keyMsg" role="status" class="muted"></p>
+    <details><summary>Advanced</summary>
+      <div class="row" style="margin-top:8px">
+        <div class="grow"><label for="model">Model</label><input id="model" style="width:100%"></div>
+        <div class="grow"><label for="baseUrl">API address (optional)</label><input id="baseUrl" style="width:100%" placeholder="https://api.openai.com/v1"></div>
+      </div>
+    </details>
+    <h3>Data folders</h3>
+    <div class="row">
+      <div class="grow"><label for="exportDir">Folder with the SAP export files</label><input id="exportDir" style="width:100%"></div>
+      <button type="button" class="secondary" data-pick="exportDir">Browse...</button>
+    </div>
+    <p id="exportMsg" class="muted" role="status"></p>
+    <div class="row">
+      <div class="grow"><label for="companyDir">Folder with the company's Excel files</label><input id="companyDir" style="width:100%"></div>
+      <button type="button" class="secondary" data-pick="companyDir">Browse...</button>
+    </div>
+    <p id="companyMsg" class="muted" role="status"></p>
+    <div class="row">
+      <label style="font-weight:400"><input type="checkbox" id="useSample"> Use sample data instead (3 products, fictional)</label>
+    </div>
+    <p></p>
+    <button type="button" id="btnSave" disabled>Save and start</button>
+    <span id="saveMsg" role="status" class="muted"></span>
+  </section>
+
+  <!-- Ask -->
+  <section class="card hidden" id="ask" aria-labelledby="askTitle">
+    <h2 id="askTitle">Choose a product</h2>
+    <div class="row">
+      <div class="grow"><label for="product">Finished product</label><select id="product" style="width:100%"></select></div>
+      <label style="font-weight:400"><input type="checkbox" id="useAi" checked> Use AI summary</label>
+      <button type="button" id="btnExplain">Why did the price change?</button>
+    </div>
+    <p id="dataMsg" class="muted"></p>
+  </section>
+
+  <div id="status" role="status" aria-live="polite"></div>
+  <div id="result" class="hidden"></div>
+</main>
+
+<script src="/app.js"></script>
+</body>
+</html>

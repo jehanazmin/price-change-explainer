@@ -1,0 +1,28 @@
+digraph G {
+  rankdir=TB; newrank=true; fontname="Helvetica"; node [fontname="Helvetica", fontsize=11, shape=box, style="rounded,filled"]; edge [fontname="Helvetica", fontsize=9];
+  subgraph cluster_legacy { label="LEGACY SAP SYSTEM (unchanged, display only)"; style="filled"; fillcolor="#eeeeee"; color="#999999";
+    db [label="SQL Server\n(no access - port not published)", fillcolor="#dddddd", shape=cylinder];
+    sap [label="SAP screens :8080\nMM03 CS03 ME13 SE16 EXPORT", fillcolor="#ffffff"];
+    db -> sap [style=dashed];
+  }
+  subgraph cluster_files { label="FILES (read only)"; style="filled"; fillcolor="#fff7e0"; color="#d9a400";
+    exp [label="exports/\nSAP_EXPORT_COSTED_BOM.csv\nSAP_EXPORT_PRICE_CONDITIONS.csv\nSAP_EXPORT_BOM.csv\nSE16_LFA1 / MARA / TCURR.txt", fillcolor="#ffffff"];
+    comp [label="company_files/\nprice_lists/PriceList_*.xlsx (49, 4 layouts)\nOld Product Bom/OldBOM_FY2025_*.xlsx (12)", fillcolor="#ffffff"];
+  }
+  sap -> exp [label="writes exports"];
+  im [label="Item manager\n(keeps Excel by hand)", shape=ellipse, fillcolor="#ffffff"]; im -> comp;
+  subgraph cluster_new { label="NEW: Price Change Explainer (runs on the user's PC, 127.0.0.1)"; style="filled"; fillcolor="#e8f0ff"; color="#1f4e9c";
+    rd [label="1. Clean + read\nsap_reader.py  pricelist_reader.py\noldbom_reader.py  excel_safety.py", fillcolor="#ffffff"];
+    mdl [label="2. Link + re-cost\nmodel.py\n(reproduces SAP cost 214/214)", fillcolor="#ffffff"];
+    cmp [label="3. Compare old vs new BOM\ncompare.py\nitems up/down, drivers, evidence\n(file / sheet / row)", fillcolor="#ffffff"];
+    exl [label="4. Explain\nexplain.py + prompts/explain_v1.md\nfacts -> AI -> VALIDATE\nfallback without AI", fillcolor="#ffffff"];
+    web [label="5. Web page + API\nwebapp.py  static/\ntoken, CSP, local only", fillcolor="#ffffff"];
+    log [label="logs/runs.jsonl\n(input, output, tokens, time)", shape=note, fillcolor="#ffffff"];
+    set [label="settings.json in %APPDATA%\n(or .env for developers)\nkey never sent to browser", shape=note, fillcolor="#ffffff"];
+    rd -> mdl -> cmp -> exl -> web; exl -> log; set -> exl [style=dotted];
+  }
+  exp -> rd; comp -> rd;
+  llm [label="AI service (OpenAI-compatible\nor Anthropic) - only the needed\nfields; supplier text = data", shape=component, fillcolor="#ffe9e9"];
+  exl -> llm [label="HTTPS, timeout, retries"]; llm -> exl [label="JSON with evidence ids"];
+  user [label="Procurement\n(browser)", shape=ellipse, fillcolor="#ffffff"]; user -> web [dir=both];
+}

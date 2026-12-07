@@ -1,0 +1,37 @@
+# Builds the Windows installer when a tag like v1.0.0 is pushed, and attaches it to a GitHub Release.
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  windows-installer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+      - name: Tests (stand-in model, no AI cost)
+        run: python -m pytest -q
+      - name: Bundle Python program (PyInstaller)
+        run: pyinstaller --noconfirm --distpath dist --workpath build installer/PriceChangeExplainer.spec
+      - name: Install Inno Setup
+        run: choco install innosetup -y --no-progress
+      - name: Build installer
+        shell: pwsh
+        run: |
+          $v = "${{ github.ref_name }}".TrimStart("v")
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DAppVersion=$v" installer\PriceChangeExplainer.iss
+      - name: Check the installer contains no key
+        shell: pwsh
+        run: |
+          $hits = Select-String -Path dist\PriceChangeExplainer\* -Pattern "sk-[A-Za-z0-9_-]{20,}" -List -ErrorAction SilentlyContinue
+          if ($hits) { Write-Error "possible key found"; exit 1 }
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/PriceChangeExplainer-Setup-*.exe
