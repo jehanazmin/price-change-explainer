@@ -2,7 +2,7 @@
 
 ## Get the code
 ```powershell
-git clone https://github.com/<YOUR-USERNAME>/price-change-explainer.git
+git clone https://github.com/jehanazmin/price-change-explainer.git
 cd price-change-explainer
 ```
 To suggest a change to someone else's copy: fork on GitHub, clone your fork, open a pull request.

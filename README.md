@@ -2,11 +2,11 @@
 
 Tells procurement at Randicor Epic Sdn Bhd **why a finished product's cost changed** since last year: which items went up or down, how much each contributes, and what each supplier said, with every reason traced to its file, sheet and row.
 
-- Author: <YOUR NAME>
+- Author: Jehan Azmin
 
 ## Which scenario fits you?
 This is **Scenario 1**: the company does not change how it works. Suppliers keep emailing prices and the item manager keeps the Excel price lists, and this tool finds the reasons behind a price change.
-If your company is **ready to adopt a new supplier price submission system**, go to [Price change explainer extended](https://github.com/<YOUR-USERNAME>/price-change-explainer-extended) (Scenario 2).
+If your company is **ready to adopt a new supplier price submission system**, go to [Price change explainer extended](https://github.com/jehanazmin/price-change-explainer-extended) (Scenario 2).
 
 ## Problem
 Distributors and customers ask "why did product X get more expensive?". Today procurement downloads the new BOM from SAP, compares it by hand with last year's frozen costing sheet in `Old Product Bom`, works out which of the 15 to 20 items moved, then opens each item's Excel price list to find the 2026 supplier remarks. One question takes about 50 minutes (see *Time saved*), the reasons are often blank or vague, and nobody notices when the Excel and SAP disagree.
@@ -26,7 +26,7 @@ Distributors and customers ask "why did product X get more expensive?". Today pr
 - **Designed only**: Linux installer; reading supplier emails directly (out of scope: the scenario says nothing changes in how prices arrive).
 
 ## Install and use (user copy)
-1. **Download** `PriceChangeExplainer-Setup-<version>.exe` from the [Releases page](https://github.com/<YOUR-USERNAME>/price-change-explainer/releases).
+1. **Download** `PriceChangeExplainer-Setup-<version>.exe` from the [Releases page](https://github.com/jehanazmin/price-change-explainer/releases).
 2. **Run it.** Windows may say "Windows protected your PC" because the file is not code-signed: click **More info**, then **Run anyway**. Next, Next, Finish.
 3. **Open** *Price Change Explainer* from the Start menu or desktop. A small window opens (keep it open; closing it stops the system) and your browser opens the page.
 4. **First time only:** paste your AI service key and press **Test key**, then pick the SAP `exports` folder and the `company_files` folder (or tick **Use sample data**), and press **Save and start**.
@@ -34,7 +34,7 @@ Distributors and customers ask "why did product X get more expensive?". Today pr
 
 ![First-run pop-up](docs/setup.png)
 
-- **Your key, your bill:** the AI service charges your account, about USD <x> per question (see `submission/cost_estimate.md`). The key is stored only in `%APPDATA%\PriceChangeExplainer\settings.json` and is never shown in full again.
+- **Your key, your bill:** the AI service charges your account, about USD 0.003 per question (see `submission/cost_estimate.md`). The key is stored only in `%APPDATA%\PriceChangeExplainer\settings.json` and is never shown in full again.
 - **Where data lives:** settings and logs are in `%APPDATA%\PriceChangeExplainer`. Your folders are only read, never changed.
 - **Sample data:** products 200001, 200003, 200006 (fictional data cut from the course system by `sample_data/make_sample.py`).
 - **Uninstall:** Windows Settings > Apps > Price Change Explainer. It asks whether to remove your data too (default: keep).
@@ -81,14 +81,14 @@ Assumptions: one product with 15 items of which 14 changed, 2 to 4 suppliers per
 | Open the price list of each changed item (14 files, 4 layouts) and find the 2026 rows per supplier | 20 | 0 |
 | Judge which remarks are usable; notice conflicts with SAP | 5 | 0 |
 | Write the explanation | 5 | 0 |
-| Choose product, wait for answer (measured: <MEASURED> s) | – | 0.5 |
+| Choose product, wait for answer (AI answer measured: 16-30 s, average 22 s) | – | 0.5 |
 | Read the answer, check flagged items and sources | – | 3 |
 | **Total** | **50** | **3.5** |
 
 Time saved: **46.5 minutes (93 %)** per question. The "after" time must be measured on the prototype with a stopwatch (see `submission/evaluation.md`); the "before" time is an estimate from doing step 2-4 by hand for 200001.
 
 ## Cost estimate
-About 9,300 input tokens and about 1,000 output tokens per question (measured in `logs/runs.jsonl`). See [submission/cost_estimate.md](submission/cost_estimate.md) for the model price, the source page and date, and the monthly cost.
+About 11,800 input and 3,700 output tokens per question (measured in the run log, gpt-6-luna): about USD 0.003 per question, USD 2 (RM 8.60) a month. See [submission/cost_estimate.md](submission/cost_estimate.md) for the model price, the source page and date, and the monthly cost.
 
 ## Evaluation
 7 test questions with known answers (`eval/testset.json`): several suppliers, blank reasons, contradicting remarks, price list vs SAP conflict, an injected instruction, and 3 unseen products (200010–200012, not used while writing the prompt). Two models compared. Results: [submission/evaluation.md](submission/evaluation.md).
