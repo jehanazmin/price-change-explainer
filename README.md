@@ -1,6 +1,6 @@
 # Price Change Explainer
 
-AI assisted-tool that tells procurement at Randicor Epic Sdn Bhd why a finished product's cost changed since last year. It reads the legacy SAP exports and the supplier Excel price lists as they are (read-only, no database access), reproduces SAP's costing exactly, and shows which items went up or down and how much each one contributed. An AI then explains the change in plain language, but every reason it gives is a supplier remark traced to its file, sheet and row, and missing reasons or conflicting data are flagged instead of guessed.
+The AI Integration that tells procurement at Randicor Epic Sdn Bhd why a finished product's cost changed since last year. It reads the legacy SAP exports and the supplier Excel price lists as they are (read-only, no database access), reproduces SAP's costing exactly, and shows which items went up or down and how much each one contributed. An AI then explains the change in plain language, but every reason it gives is a supplier remark traced to its file, sheet and row, and missing reasons or conflicting data are flagged instead of guessed.
 
 - Author: Jehan Azmin
   
