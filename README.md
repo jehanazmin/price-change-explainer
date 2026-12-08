@@ -121,7 +121,7 @@ About 11,800 input and 3,700 output tokens per question (measured in the run log
 Who changes: item manager (template, discipline), procurement head (policy), suppliers (reason in email). Biggest risk: people stop filling reasons when busy - the monthly report of blank reasons per supplier keeps it visible. When the company is ready, Scenario 2 replaces email with a submission page where a reason is required.
 
 ## AI assistance
-Built with help from Claude (Anthropic) as a coding and mentoring assistant: data exploration, code drafts, tests and documentation, all reviewed, run and explained by me.
+Built with help from Claude (Anthropic) as a coding and mentoring assistant.
 
 ## License
 MIT. See [LICENSE](LICENSE).
