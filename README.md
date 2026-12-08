@@ -2,6 +2,8 @@
 
 Tells procurement at Randicor Epic Sdn Bhd **why a finished product's cost changed** since last year: which items went up or down, how much each contributes, and what each supplier said, with every reason traced to its file, sheet and row.
 
+- Author: Jehan Azmin
+  
 ## Which scenario fits you?
 This is **Scenario 1**: the company does not change how it works. Suppliers keep emailing prices and the item manager keeps the Excel price lists, and this tool finds the reasons behind a price change.
 If your company is **ready to adopt a new supplier price submission system**, go to [Price change explainer extended](https://github.com/jehanazmin/price-change-explainer-extended) (Scenario 2).
@@ -123,6 +125,3 @@ Built with help from Claude (Anthropic) as a coding and mentoring assistant: dat
 
 ## License
 MIT. See [LICENSE](LICENSE).
-
-- Author: Jehan Azmin
-  
