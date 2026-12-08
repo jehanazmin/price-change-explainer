@@ -1,6 +1,6 @@
 # Price Change Explainer
 
-Tells procurement at Randicor Epic Sdn Bhd **why a finished product's cost changed** since last year: which items went up or down, how much each contributes, and what each supplier said, with every reason traced to its file, sheet and row.
+Explains why a product's cost changed since last year, using only the legacy SAP exports and Excel price lists, with every reason traced to its file, sheet and row.
 
 - Author: Jehan Azmin
   
